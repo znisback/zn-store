@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b1b">
+  <title>Painel administrativo · zn store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body class="admin-body">
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar admin-topbar">
+    <a class="brand" href="/"><span class="brand-mark">ZN<span>.</span></span><span class="brand-name">zn store / admin</span></a>
+    <a class="admin-back" href="/">VOLTAR À LOJA ↗</a>
+  </header>
+  <main class="admin-main">
+    <section class="admin-heading">
+      <div class="eyebrow"><span class="eyebrow-line"></span> ÁREA RESTRITA</div>
+      <h1>Painel <span>administrativo.</span></h1>
+      <p>Confira o recebimento no aplicativo do banco antes de aprovar um pedido. A aprovação libera o produto para o cliente.</p>
+    </section>
+
+    <section class="admin-login admin-card" id="login-card">
+      <h2>Acesso do administrador</h2>
+      <form id="login-form">
+        <label for="admin-email">E-mail</label>
+        <input id="admin-email" type="email" autocomplete="username" value="znstore@dev.com" required>
+        <label for="admin-password">Senha administrativa</label>
+        <input id="admin-password" type="password" autocomplete="current-password" required>
+        <p class="admin-error" id="login-error" role="alert"></p>
+        <button class="admin-primary" type="submit" id="login-button">ENTRAR NO PAINEL ↗</button>
+      </form>
+    </section>
+
+    <section class="admin-dashboard hidden" id="dashboard">
+      <div class="admin-tools">
+        <div><h2>Pedidos da loja</h2><p>Os pedidos pendentes aparecem primeiro na lista.</p></div>
+        <div class="admin-tool-actions"><button class="admin-secondary" id="refresh-orders" type="button">ATUALIZAR ↻</button><button class="admin-secondary" id="logout-button" type="button">SAIR</button></div>
+      </div>
+      <form class="approve-form admin-card" id="approve-form">
+        <div><label for="approve-code">Aprovar pelo ID da compra</label><p>Digite o número que o cliente recebeu. Só aprove depois de conferir o Pix no extrato.</p></div>
+        <div class="approve-controls"><input id="approve-code" inputmode="numeric" pattern="[0-9]{3}" minlength="3" maxlength="3" placeholder="Ex.: 782" required><button class="admin-primary" type="submit">APROVAR ID</button></div>
+        <p class="admin-error" id="approve-error" role="alert"></p>
+        <p class="admin-success" id="approve-success" role="status"></p>
+      </form>
+      <div class="order-list-heading"><h2>Histórico recente</h2><span id="order-count">0 pedidos</span></div>
+      <div class="orders-list" id="orders-list"><div class="empty-admin">Carregando pedidos...</div></div>
+    </section>
+  </main>
+  <div class="toast" id="admin-toast" role="status" aria-live="polite"></div>
+</body>
+</html>
