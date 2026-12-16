@@ -1,73 +1,91 @@
-# zn store
+# ZN Store — versão GitHub + Cloudflare Pages + D1
 
-Loja digital em Node.js + Express + SQLite, com contas de clientes, catálogo de produtos, checkout por chave Pix e aprovação manual no painel administrativo.
+Esta pasta contém a ZN Store adaptada para ficar em um repositório GitHub e ser publicada automaticamente pelo Cloudflare Pages. O frontend continua com o layout original; as rotas de API agora são executadas por Cloudflare Pages Functions, e os dados ficam em um banco D1.
 
-## Funcionalidades implementadas
+## Importante: GitHub Pages não executa o backend
 
-- Identidade visual roxa da **zn store** e imagem de fundo original.
-- Catálogo: Proxy iOS (R$ 50,90), Proxy Android (R$ 40,90) e categoria Mods (vazia por enquanto).
-- Cadastro com nome completo obrigatório (nome que aparece na conta bancária usada no Pix), e-mail e senha.
-- Login e logout de clientes com sessão em cookie HttpOnly.
-- Senhas de clientes derivadas com `scrypt`; o banco nunca armazena a senha em texto puro.
-- Cada pedido fica vinculado à conta autenticada. O cliente vê somente suas próprias compras e entregas.
-- ID de compra aleatório entre **157 e 998**. O número é exclusivo entre pedidos pendentes; depois de aprovado pode voltar a ser sorteado em um pedido futuro.
-- Duas chaves Pix configuradas no servidor e alternadas em sequência entre pedidos novos. A alternância é registrada no SQLite e continua mesmo após reiniciar o servidor.
-- Checkout exibe chave selecionada, valor exato, nome do recebedor **ROBERTO FRANÇA DE JESUS** e ID acompanhado do nome do cliente.
-- A mensagem do checkout informa que a visualização do crédito no banco pode levar até 5 minutos e esclarece que a confirmação da loja depende da aprovação administrativa.
-- Área do cliente com histórico, status e links de entrega/tutorial para pedidos aprovados.
-- Painel administrativo em `/admin`, com histórico, dados do pagador, produto, valor, status e aprovação pelo ID.
-- Pedidos e contas persistidos no banco SQLite.
-- Migração automática para preservar bancos de dados das versões anteriores.
+O GitHub Pages hospeda arquivos estáticos. Ele não executa `server.js`, Express ou SQLite. Por isso, esta versão usa o GitHub como repositório de código e o Cloudflare Pages para hospedar o site e executar as funções de API. Cada push na branch de produção do GitHub dispara um novo deploy no Cloudflare.
 
-## Como funciona o Pix
+Não envie o antigo `server.js` para um repositório público: ele continha chaves Pix e uma senha administrativa escritas diretamente no código. Este pacote não inclui esse arquivo nem a senha antiga.
 
-Esta versão não usa API Pix e **não consulta o extrato bancário**. A chave Pix permite que o cliente transfira o valor, mas, sem integração autorizada do banco, o site não consegue detectar por conta própria que o dinheiro entrou. O administrador deve conferir o crédito no aplicativo/extrato do banco e aprovar o ID no painel. Não aprove com base apenas em comprovante ou captura de tela.
+## Estrutura
 
-A informação de nome do titular é usada para ajudar na conferência, mas não comprova pagamento. Confirme sempre recebedor, valor e crédito efetivo no extrato.
+- `index.html`, `app.js`, `styles.css`: loja e área do cliente.
+- `admin.html`, `admin.js`, `admin.css`: painel administrativo.
+- `functions/_middleware.js`: API de cadastro, login, pedidos, histórico, alternância Pix e aprovação administrativa.
+- `schema.sql`: tabelas do banco D1.
+- `_routes.json`: faz as Functions executarem somente em `/api/*`.
+- `_redirects`: disponibiliza o painel em `/admin`.
+- `assets/zn-store-background.jpeg`: imagem de fundo do projeto.
 
-## Acesso administrativo inicial
+## 1. Enviar o projeto ao GitHub
 
-- Endereço: `/admin`
-- E-mail: `znstore@dev.com`
-- Senha inicial solicitada: `devz` (configure esse valor em `ADMIN_PASSWORD` no ambiente privado para acessar pela primeira vez).
+1. Crie um repositório chamado `zn-store` no GitHub.
+2. Envie **o conteúdo desta pasta** para a raiz do repositório. Não envie o ZIP como um arquivo único: o Cloudflare precisa encontrar `index.html` e a pasta `functions/` na raiz.
+3. Use uma branch chamada `main`.
 
-**Antes de publicar a loja**, um responsável adulto deve trocar `devz` por uma senha forte nas variáveis privadas da hospedagem. Nunca deixe a senha inicial em produção.
+## 2. Criar o projeto no Cloudflare Pages
 
-## Instalação local
+1. Entre em https://dash.cloudflare.com/ e abra **Workers & Pages**.
+2. Crie um projeto Pages usando **Connect to Git** e autorize o acesso ao repositório `zn-store`.
+3. Selecione a branch `main`.
+4. Escolha **None** como framework. Deixe o comando de build vazio e informe `.` como diretório de saída.
+5. Faça o primeiro deploy.
 
-Requer Node.js 20 ou superior.
+A pasta `functions/` precisa permanecer na raiz do projeto, ao lado de `index.html`.
 
-```bash
-cp .env.example .env
-# Defina ADMIN_PASSWORD=devz no .env para o primeiro acesso local.
-npm install
-npm start
-```
+## 3. Criar e conectar o banco D1
 
-Abra `http://localhost:3000` e o painel em `http://localhost:3000/admin`.
+1. Em Cloudflare, abra **Storage & databases → D1 SQL Database** e crie um banco chamado `zn-store-db`.
+2. Abra o Console SQL desse banco e execute todo o conteúdo de `schema.sql`.
+3. Volte ao projeto Pages: **Settings → Bindings → Add → D1 database**.
+4. Defina o nome da variável exatamente como `DB` e selecione `zn-store-db`.
+5. Salve e faça um novo deploy.
 
-Copie `.env.example` para `.env` e configure a senha administrativa localmente. As chaves Pix já aparecem na configuração de exemplo, mas o arquivo `.env` com a senha não é distribuído no ZIP. Não envie `.env` ao GitHub nem compartilhe publicamente. Na hospedagem, cadastre os valores em Secrets/Environment Variables.
+Sem esse binding, o site poderá abrir, mas cadastro, login, compras e administração retornarão erro de banco não conectado.
 
-## Variáveis de ambiente
+## 4. Configurar os Secrets e variáveis
 
-- `PIX_KEY_1` e `PIX_KEY_2`: as duas chaves Pix do recebedor. A loja alterna entre elas.
-- `PIX_RECEIVER_NAME`: nome exibido no checkout.
-- `ADMIN_EMAIL` e `ADMIN_PASSWORD`: credenciais administrativas.
-- `PROXY_IOS_DELIVERY_URL` / `PROXY_IOS_TUTORIAL_URL`: links de entrega do Proxy iOS.
-- `PROXY_ANDROID_DELIVERY_URL` / `PROXY_ANDROID_TUTORIAL_URL`: links de entrega do Proxy Android.
-- `PORT`: porta HTTP da aplicação.
+No projeto Pages, vá a **Settings → Variables and Secrets** e adicione os itens abaixo no ambiente **Production**. Marque como Secret os valores privados.
 
-Os links de produto estão vazios até que o proprietário configure os endereços corretos. A aprovação do pedido funciona, mas o cliente verá um aviso até que o link correspondente seja cadastrado.
+| Nome | Valor |
+|---|---|
+| `PIX_KEY_1` | Primeira chave Pix aleatória fornecida pelo titular da conta |
+| `PIX_KEY_2` | Segunda chave Pix aleatória fornecida pelo titular da conta |
+| `PIX_RECEIVER_NAME` | `ROBERTO FRANÇA DE JESUS` |
+| `ADMIN_EMAIL` | `znstore@dev.com` |
+| `ADMIN_PASSWORD` | Uma senha nova, forte, com pelo menos 14 caracteres |
+| `PROXY_IOS_DELIVERY_URL` | Link de entrega do Proxy iOS (pode ficar vazio até cadastrar) |
+| `PROXY_IOS_TUTORIAL_URL` | Link do tutorial iOS (pode ficar vazio até cadastrar) |
+| `PROXY_ANDROID_DELIVERY_URL` | Link de entrega do Proxy Android (pode ficar vazio até cadastrar) |
+| `PROXY_ANDROID_TUTORIAL_URL` | Link do tutorial Android (pode ficar vazio até cadastrar) |
 
-## Teste
+Não use a senha antiga `devz`. Ela é fraca e não é incluída nesta versão. O segredo administrativo deve ser configurado e guardado por um adulto responsável. Nunca coloque esses valores em `app.js`, `admin.js`, HTML, ou em arquivos públicos do GitHub.
 
-```bash
-npm install
-npm start
-```
+Depois de salvar as variáveis, faça um novo deploy para que elas sejam aplicadas.
 
-Teste recomendado: criar uma conta, sair e entrar novamente, criar dois pedidos de teste e conferir que o primeiro usa a chave 1 e o segundo a chave 2. A seguir, entre em `/admin`, confira os pedidos e aprove um ID de teste. Verifique se o status muda para aprovado e aparece na área do cliente.
+## 5. Endereços
 
-## Hospedagem
+- Loja: `https://SEU-PROJETO.pages.dev/`
+- Administração: `https://SEU-PROJETO.pages.dev/admin`
 
-GitHub Pages sozinho não executa este backend Node.js nem mantém o banco SQLite. Use hospedagem compatível com Node.js e armazenamento persistente. Configure as variáveis privadas no painel da hospedagem. A conta recebedora, o cadastro financeiro e a ativação de recebimentos reais devem ser administrados por um responsável adulto.
+Use o e-mail administrativo configurado em `ADMIN_EMAIL` e a senha forte definida em `ADMIN_PASSWORD`.
+
+## Como o pagamento funciona
+
+O site alterna as duas chaves Pix em cada nova compra. O nome exibido ao cliente é `ROBERTO FRANÇA DE JESUS`, e o checkout explica que a confirmação pode levar até cinco minutos.
+
+Esta versão **não consulta o banco automaticamente**. O administrador precisa confirmar o crédito no aplicativo/extrato bancário e só então aprovar o ID no painel. A aprovação muda o pedido para `paid`, e os links cadastrados nos Secrets aparecem na área do cliente.
+
+As chaves Pix e a conta que recebe valores devem ser configuradas e administradas pelo titular da conta com acompanhamento de um adulto responsável.
+
+## Testes antes de divulgar
+
+1. Abra a loja e confirme que os produtos e preços aparecem.
+2. Cadastre uma conta de teste e saia/entre novamente.
+3. Faça um pedido de teste e confira a alternância das chaves.
+4. Abra `/admin`, entre com as credenciais configuradas e veja se o pedido aparece.
+5. Não aprove pedidos fictícios como se fossem pagamentos reais. Teste aprovação apenas em um ambiente de teste, ou depois de confirmar um crédito real.
+6. Cadastre os links de entrega nos Secrets e confirme que aparecem somente depois da aprovação.
+
+O código foi adaptado para Pages Functions e D1. Antes de usar com clientes, faça os testes de implantação acima e confirme os limites e a disponibilidade do plano escolhido.
